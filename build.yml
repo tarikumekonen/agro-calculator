@@ -1,0 +1,33 @@
+name: Build Agronomy Calculator
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create project and build
+        run: |
+          flutter create --platforms=android agro_calc
+          cp main.dart agro_calc/lib/main.dart
+          mkdir agro_calc/assets
+          cp calculator.html agro_calc/assets/
+          cd agro_calc
+          if [ -f ../logo.png ]; then
+            cp ../logo.png assets/
+            printf '%s\n' 'flutter_launcher_icons:' '  android: true' '  ios: false' '  image_path: "assets/logo.png"' '  adaptive_icon_background: "#2E8B16"' '  adaptive_icon_foreground: "assets/logo.png"' > flutter_launcher_icons.yaml
+            flutter pub add dev:flutter_launcher_icons:0.14.4
+            dart run flutter_launcher_icons
+            flutter pub remove flutter_launcher_icons
+          fi
+          flutter pub add webview_flutter
+          sed -i 's|^  uses-material-design: true|&\n  assets:\n    - assets/calculator.html|' pubspec.yaml
+          sed -i 's|android:label="agro_calc"|android:label="Agronomy Calculator"|' android/app/src/main/AndroidManifest.xml
+          flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Agronomy-Calculator-apk
+          path: agro_calc/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
